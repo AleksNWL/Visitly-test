@@ -1,0 +1,31 @@
+{
+  "name": "visitly-ai-p0",
+  "version": "0.1.0",
+  "private": true,
+  "description": "P0 mock Visitly backend",
+  "scripts": {
+    "db:up": "powershell -NoProfile -Command \"$pg='C:\\Program Files\\PostgreSQL\\16\\bin'; $data='.pgdata'; if (-not (Test-Path $data)) { & \\\"$pg\\initdb.exe\\\" -D $data -U visitly --auth=trust --encoding=UTF8 --locale=C }; & \\\"$pg\\pg_ctl.exe\\\" -D $data -o '-p 5433' -l \\\"$data\\logfile\\\" start\"",
+    "db:down": "powershell -NoProfile -Command \"& 'C:\\Program Files\\PostgreSQL\\16\\bin\\pg_ctl.exe' -D .pgdata stop\"",
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
+    "prisma:push": "prisma db push --schema prisma/schema.prisma",
+    "seed": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" prisma/seed.ts",
+    "dev:backend": "npm --prefix backend run start:dev",
+    "token": "node scripts/print-token.js"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^20.17.0",
+    "jsonwebtoken": "^9.0.2",
+    "prisma": "^6.19.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.2",
+    "dotenv": "^17.3.1"
+  },
+  "prisma": {
+    "schema": "prisma/schema.prisma",
+    "seed": "ts-node --compiler-options {\"module\":\"commonjs\"} prisma/seed.ts"
+  }
+}

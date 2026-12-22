@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator backend {
+  provider = "prisma-client-js"
+  output   = "../backend/node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  DECLINED
+  AWAITING_CLIENT
+}
+
+enum BookingSource {
+  CLIENT
+  MASTER
+}
+
+enum BookingPaymentStatus {
+  NONE
+  AWAITING_TRANSFER
+  MARKED_PAID
+  CONFIRMED
+  REJECTED
+}
+
+enum BookingAmountStatus {
+  UNSET
+  AUTO
+  MANUAL
+}
+
+enum ServicePrepaymentMode {
+  INHERIT
+  DISABLED
+  PERCENT
+  FIXED
+}
+
+/// Subset of Visitly schema needed for P0 master booking via AI.
+model User {
+  id        Int      @id @default(autoincrement())
+  firstName String?
+  lastName  String?
+  username  String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  authEpoch Int      @default(0)
+  masters   Master[]
+}
+
+model Master {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  name      String
+  username  String?
+  slug      String   @unique
+  description String?
+  timezone  String   @default("Europe/Moscow")
+  currency  String   @default("RUB")
+  isActive  Boolean  @default(true)
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User?    @relation(fields: [userId], references: [id])
+  services  Service[]
+  bookings  Booking[]
+  clients   Client[] @relation("MasterClients")
+}
+
+model Client {
+  id               Int       @id @default(autoincrement())
+  name             String
+  username         String?
+  telegramUsername String?
+  phone            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  bookings         Booking[]
+  masters          Master[]  @relation("MasterClients")
+}
+
+model Service {
+  id              Int       @id @default(autoincrement())
+  masterId        Int
+  name            String
+  price           Int
+  priceFrom       Int?
+  priceTo         Int?
+  durationMinutes Int
+  description     String?
+  deletedAt       DateTime?
+  prepaymentMode  ServicePrepaymentMode @default(INHERIT)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  master          Master    @relation(fields: [masterId], references: [id])
+  bookingServices BookingService[]
+
+  @@index([masterId])
+}
+
+model Booking {
+  id            Int                   @id @default(autoincrement())
+  reference     String                @unique
+  clientId      Int
+  masterId      Int
+  startTime     DateTime
+  endTime       DateTime
+  status        BookingStatus
+  source        BookingSource         @default(CLIENT)
+  comment       String?
+  paymentStatus BookingPaymentStatus  @default(NONE)
+  actualAmount  Int?
+  amountStatus  BookingAmountStatus   @default(UNSET)
+  createdAt     DateTime              @default(now())
+  client        Client                @relation(fields: [clientId], references: [id])
+  master        Master                @relation(fields: [masterId], references: [id])
+  bookingServices BookingService[]
+
+  @@index([masterId, startTime])
+}
+
+model BookingService {
+  id              Int     @id @default(autoincrement())
+  bookingId       Int
+  serviceId       Int
+  sortOrder       Int     @default(0)
+  name            String
+  durationMinutes Int
+  price           Int
+  priceFrom       Int?
+  priceTo         Int?
+  description     String?
+  booking         Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service         Service @relation(fields: [serviceId], references: [id])
+
+  @@unique([bookingId, serviceId])
+  @@index([bookingId])
+}

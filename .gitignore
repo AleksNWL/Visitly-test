@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+.pgdata/
+data/*.txt
+*.log
+coverage/
+backend/dist/
+.DS_Store
