@@ -15,6 +15,8 @@ docker compose up -d --build --wait
 Базовый образ Node 20 Alpine выбран для совместимости с текущим Dockerfile основного Visitly и локальным кэшем; это тестовый стенд, не конфигурация для production. Для Node 22 Alpine можно указать `VISITLY_TEST_NODE_IMAGE=node:22-alpine`. Первая сборка скачивает базовые образы и npm-зависимости, затем выходные слои кэшируются. Повторный запуск применяет безопасное `prisma db push` без флага принятия потери данных, создаёт недостающие демо-записи и ожидает готовности API.
 
 - API: **http://127.0.0.1:3301/api/v1**
+- Swagger UI: **http://127.0.0.1:3301/api/docs**; OpenAPI JSON: http://127.0.0.1:3301/api/docs-json.
+- В Swagger нажмите Authorize и вставьте тестовый JWT (без `Bearer`), полученный командой `npm run --silent token -- 1`. UI не сохраняет авторизацию после обновления. Не используйте production-токены.
 - Проверка процесса: `curl http://127.0.0.1:3301/api/health/live`
 - Проверка БД и готовности API: `curl http://127.0.0.1:3301/api/health/ready`
 - Другой порт: `VISITLY_TEST_PORT=3311 docker compose up -d --build --wait`.
