@@ -1,0 +1,70 @@
+name: visitly-test-ai
+x-app: &app
+  image: visitly-test-ai:local
+  build:
+    context: .
+    args:
+      NODE_IMAGE: ${VISITLY_TEST_NODE_IMAGE:-node:20-alpine}
+  environment:
+    NODE_ENV: production
+    PORT: "3001"
+    DATABASE_URL: postgresql://visitly_test:visitly_test_local@db:5432/visitly_test?schema=public
+    JWT_SECRET: ${VISITLY_TEST_JWT_SECRET:-visitly-test-ai-local-only-please-never-use-in-prod}
+    JWT_EXPIRES_IN: ${VISITLY_TEST_JWT_EXPIRES_IN:-365d}
+    VISITLY_TEST_SEED: "true"
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: visitly_test
+      POSTGRES_PASSWORD: visitly_test_local
+      POSTGRES_DB: visitly_test
+    networks:
+      - db_private
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U visitly_test -d visitly_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  init:
+    <<: *app
+    networks:
+      - db_private
+    command: ["npm", "run", "db:init"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+  backend:
+    <<: *app
+    networks:
+      - db_private
+      - api_local
+    ports:
+      - "127.0.0.1:${VISITLY_TEST_PORT:-3301}:3001"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    tmpfs:
+      - /tmp:size=64m
+    read_only: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 4s
+      retries: 15
+      start_period: 5s
+    restart: unless-stopped
+networks:
+  db_private:
+    internal: true
+  api_local:
+volumes:
+  pgdata:

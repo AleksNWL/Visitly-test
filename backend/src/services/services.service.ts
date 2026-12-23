@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -14,6 +14,7 @@ export class ServicesService {
   }
 
   async findOne(masterId: number, id: number) {
+    if(!Number.isInteger(id)||id<1||id>2147483647) throw new BadRequestException('Некорректный ID услуги');
     const service = await this.prisma.service.findFirst({
       where: { id, masterId, deletedAt: null },
     });

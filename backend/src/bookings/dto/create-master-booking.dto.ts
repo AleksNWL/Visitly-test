@@ -1,80 +1,43 @@
-import { Transform, Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  ArrayMinSize,
-  IsArray,
-  IsDateString,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsPositive,
-  IsString,
-  MaxLength,
-  MinLength,
-  ValidateIf,
-} from 'class-validator';
-
-function normalizeServiceIds(value: unknown, obj: Record<string, unknown>): number[] | undefined {
-  if (Array.isArray(value)) {
-    return value.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
-  }
-  if (typeof value === 'string' && value.trim()) {
-    return value
-      .split(',')
-      .map((v) => Number(v.trim()))
-      .filter((n) => Number.isInteger(n) && n > 0);
-  }
-  if (obj.serviceId != null) {
-    const n = Number(obj.serviceId);
-    if (Number.isInteger(n) && n > 0) return [n];
-  }
-  return undefined;
-}
+import { Transform } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsISO8601, IsIn, IsInt, IsNotEmpty,
+  IsOptional, IsPositive, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { normalizeServiceIds, IsSafeUserText } from '../../common/validation';
 
 export class CreateMasterBookingDto {
-  @IsOptional()
-  @Transform(({ value, obj }) => normalizeServiceIds(value, obj as Record<string, unknown>))
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(10)
-  @IsInt({ each: true })
-  @IsPositive({ each: true })
+  @IsOptional() @IsIn(['mint','sky','iris','rose','amber'])
+  calendarColor?: string;
+
+  @IsOptional() @Transform(({value}) => normalizeServiceIds(value))
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(10) @ArrayUnique() @IsInt({each:true}) @IsPositive({each:true}) @Max(2147483647,{each:true})
   serviceIds?: number[];
 
-  @ValidateIf((o: CreateMasterBookingDto) => !o.serviceIds?.length)
-  @IsInt()
-  @IsPositive()
-  @Type(() => Number)
+  @ValidateIf((o: CreateMasterBookingDto) => !o.serviceIds?.length || o.serviceId !== undefined)
+  @IsInt() @IsPositive() @Max(2147483647)
   serviceId?: number;
 
-  @IsDateString()
+  @IsISO8601({strict:true,strictSeparator:true})
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/)
   startTime!: string;
 
-  @IsOptional()
-  @IsInt()
-  @IsPositive()
-  @Type(() => Number)
+  @IsOptional() @IsInt() @Min(5) @Max(480)
+  durationMinutes?: number;
+
+  @IsOptional() @IsInt() @Min(0) @Max(1440)
+  bufferMinutes?: number;
+
+  @IsOptional() @IsInt() @IsPositive() @Max(2147483647)
   clientId?: number;
 
-  @ValidateIf((o: CreateMasterBookingDto) => o.clientId == null)
-  @IsString()
-  @IsNotEmpty()
-  @MinLength(1)
-  @MaxLength(100)
+  @ValidateIf((o:CreateMasterBookingDto) => o.clientId == null || o.clientName !== undefined)
+  @IsString() @IsNotEmpty() @Matches(/\S/) @MaxLength(100) @IsSafeUserText()
   clientName?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(32)
+  @IsOptional() @IsString() @MaxLength(32)
   clientPhone?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @IsOptional() @IsString() @MaxLength(64) @Matches(/^[A-Za-z0-9_]{0,64}$/)
   clientTelegramUsername?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
+  @IsOptional() @IsString() @MaxLength(1000) @IsSafeUserText()
   comment?: string;
 }

@@ -18,10 +18,12 @@ async function bootstrap(): Promise<void> {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      transformOptions: { enableImplicitConversion: true },
+      transformOptions: { enableImplicitConversion: false },
     }),
   );
-  app.enableCors({ origin: true, credentials: true });
+  const origins = config.get<string>('CORS_ORIGINS', '').split(',').map(s => s.trim()).filter(Boolean);
+  if (origins.length) app.enableCors({ origin: origins, credentials: false });
+  app.enableShutdownHooks();
 
   const port = Number(config.get('PORT') ?? 3001);
   await app.listen(port, '0.0.0.0');

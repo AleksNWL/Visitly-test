@@ -33,17 +33,21 @@ export class JwtAuthGuard implements CanActivate {
 
     let payload: MasterPayload;
     try {
-      payload = this.jwt.verify<MasterPayload>(token);
+      payload = this.jwt.verify<MasterPayload>(token, { algorithms: ['HS256'] });
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: { authEpoch: true },
+    if (!payload || !Number.isSafeInteger(payload.sub) || payload.sub <= 0 || payload.sub > 2147483647 ||
+        !Number.isSafeInteger(payload.userId) || payload.userId <= 0 || payload.userId > 2147483647 ||
+        (payload.epoch !== undefined && (!Number.isSafeInteger(payload.epoch) || payload.epoch < 0))) {
+      throw new UnauthorizedException('Invalid access token claims');
+    }
+    const master = await this.prisma.master.findFirst({
+      where: { id: payload.sub, userId: payload.userId, isActive: true },
+      select: { slug: true, user: { select: { authEpoch: true } } },
     });
-    const epoch = typeof payload.epoch === 'number' ? payload.epoch : 0;
-    if (!user || epoch < user.authEpoch) {
+    if (!master?.user || (payload.epoch ?? 0) !== master.user.authEpoch) {
       throw new UnauthorizedException('Сессия истекла. Войдите снова');
     }
 

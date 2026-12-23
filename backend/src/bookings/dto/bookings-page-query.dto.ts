@@ -20,6 +20,7 @@ export class BookingsPageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   cursor?: number;
 
   @IsOptional()

@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.git
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store
+**/coverage
+.pgdata
+data
+**/*.pem
+**/*.key

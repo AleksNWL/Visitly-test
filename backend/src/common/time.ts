@@ -46,3 +46,14 @@ export function bookableStarts(busy: Array<{ start: number; end: number }>, dura
 export function addMinutesUtc(date: Date, minutes: number): Date {
   return addMinutes(date, minutes);
 }
+
+/** Validate civil dates before use in timezone conversion (ISO validators alone allow datetimes). */
+export function validYmd(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+export function inclusiveDayCount(from: string, to: string): number {
+  return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000) + 1;
+}

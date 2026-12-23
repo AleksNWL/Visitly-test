@@ -120,6 +120,8 @@ model Booking {
   status        BookingStatus
   source        BookingSource         @default(CLIENT)
   comment       String?
+  bufferMinutes Int                   @default(0)
+  calendarColor String?
   paymentStatus BookingPaymentStatus  @default(NONE)
   actualAmount  Int?
   amountStatus  BookingAmountStatus   @default(UNSET)
